@@ -133,17 +133,21 @@ class AuthController extends Controller
 
     // BARU -- untuk halaman "Cek Email Kampus" setelah registrasi (belum login).
     // Respons selalu sama supaya tidak membocorkan apakah email terdaftar.
-    public function resendVerificationPublic(Request $request)
-    {
-        $request->validate(['email' => ['required', 'email']]);
-
-        $user = User::where('email', $request->input('email'))->first();
-        if ($user && ! $user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
-        }
-
-        return $this->success(null, 'Jika email terdaftar dan belum terverifikasi, link verifikasi sudah dikirim ulang.');
+public function resendVerificationEmail(Request $request)
+{
+    if ($request->user()->hasVerifiedEmail()) {
+        return $this->error('Email sudah terverifikasi.', 422);
     }
+
+    try {
+        $this->sendVerificationEmailViaBrevo($request->user());
+    } catch (\Throwable $e) {
+        return $this->error('Gagal mengirim email verifikasi. Coba lagi.', 500);
+    }
+
+    return $this->success(null, 'Email verifikasi sudah dikirim ulang.');
+}
+    
     private function sendVerificationEmailViaBrevo(User $user): void
 {
     $verificationUrl = URL::temporarySignedRoute(
