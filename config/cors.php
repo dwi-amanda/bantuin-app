@@ -9,7 +9,7 @@ return [
     // Daftar origin FE, dipisah koma di .env
     'allowed_origins' => array_filter(array_map(
         'trim',
-        explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173'))
+        explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173, https://bantuin-react-production-e53325e7.up.railway.app'))
     )),
 
     'allowed_origins_patterns' => [],
