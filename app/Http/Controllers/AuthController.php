@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 
 class AuthController extends Controller
 {
@@ -142,4 +144,47 @@ class AuthController extends Controller
 
         return $this->success(null, 'Jika email terdaftar dan belum terverifikasi, link verifikasi sudah dikirim ulang.');
     }
+    private function sendVerificationEmailViaBrevo(User $user): void
+{
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.verify', // pastikan nama route verifikasi email kamu sesuai
+        now()->addMinutes(config('auth.verification.expire', 60)),
+        [
+            'id' => $user->getKey(),
+            'hash' => sha1($user->getEmailForVerification()),
+        ]
+    );
+
+    $response = Http::timeout(10)
+        ->withHeaders([
+            'accept' => 'application/json',
+            'api-key' => config('services.brevo.key'),
+            'content-type' => 'application/json',
+        ])
+        ->post('https://api.brevo.com/v3/smtp/email', [
+            'sender' => [
+                'name' => config('mail.from.name', 'Bantuin.'),
+                'email' => config('mail.from.address', 'dwiamanda.1078@gmail.com'),
+            ],
+            'to' => [
+                [
+                    'email' => $user->email,
+                    'name' => $user->name ?? $user->email,
+                ],
+            ],
+            'subject' => 'Verifikasi Email Akun Bantuin.',
+            'htmlContent' => '<p>Halo ' . e($user->name) . ',</p>'
+                . '<p>Klik tautan berikut untuk memverifikasi email kampus kamu:</p>'
+                . '<p><a href="' . e($verificationUrl) . '">Verifikasi Email</a></p>',
+        ]);
+
+    if ($response->failed()) {
+        logger()->error('Brevo verification email failed', [
+            'user_id' => $user->id,
+            'status' => $response->status(),
+            'body' => $response->body(),
+        ]);
+        throw new \RuntimeException('Gagal mengirim email verifikasi.');
+    }
+}
 }
