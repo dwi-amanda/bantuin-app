@@ -12,6 +12,11 @@
         "laravel/reverb": "^1.15",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0"
+        "ext-pcntl": "*",
+        "ext-bcmath": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_mysql": "*",
+        "ext-zip": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
