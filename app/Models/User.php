@@ -95,9 +95,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->campus_verified && ! $this->is_suspended;
     }
 
-    public function sendEmailVerificationNotification(): void
+public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\VerifyEmailNotification());
+        (new \App\Notifications\VerifyEmailNotification())->sendViaBrevo($this);
     }
 
     public function sendPasswordResetNotification($token): void
