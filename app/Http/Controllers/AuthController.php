@@ -122,13 +122,16 @@ class AuthController extends Controller
     }
 
     // Untuk user yang SUDAH login tapi email belum terverifikasi (banner di FE).
-    public function resendVerificationEmail(Request $request)
+    public function resendVerificationPublic(Request $request)
     {
-        if ($request->user()->hasVerifiedEmail()) {
-            return $this->error('Email sudah terverifikasi.', 422);
+        $request->validate(['email' => ['required', 'email']]);
+
+        $user = User::where('email', $request->input('email'))->first();
+        if ($user && ! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
         }
-        $request->user()->sendEmailVerificationNotification();
-        return $this->success(null, 'Email verifikasi sudah dikirim ulang.');
+
+        return $this->success(null, 'Jika email terdaftar dan belum terverifikasi, link verifikasi sudah dikirim ulang.');
     }
 
     // BARU -- untuk halaman "Cek Email Kampus" setelah registrasi (belum login).
