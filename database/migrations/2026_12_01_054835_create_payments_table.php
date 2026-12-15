@@ -26,6 +26,7 @@ return new class extends Migration
             $table->timestamp('paid_at')->nullable();
             $table->timestamp('released_at')->nullable();
             $table->timestamp('refunded_at')->nullable();
+            $table->timestamp('refund_credited_at')->nullable();
 
             $table->timestamps();
         });
