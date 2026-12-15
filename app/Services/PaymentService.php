@@ -347,17 +347,30 @@ class PaymentService
         DB::transaction(function () use ($payment) {
             $locked = Payment::where('id', $payment->id)->lockForUpdate()->firstOrFail();
 
-            // Dana yang sudah masuk wallet runner (released) tidak boleh di-refund lagi.
             if ($locked->status !== PaymentStatus::Held->value) {
                 throw new RuntimeException('Refund hanya bisa dilakukan untuk dana berstatus "held".');
             }
 
-            $locked->update(['status' => PaymentStatus::Refunded->value, 'refunded_at' => now()]);
+            $requester = $locked->requester;
+            if (! $requester) {
+                throw new RuntimeException('Pemilik tugas tidak ditemukan, dana tidak dapat dikembalikan.');
+            }
 
-            // TODO: panggil Midtrans Refund API (POST /v2/{order_id}/refund) agar
-            // uang benar-benar kembali ke requester. Di sandbox cukup via dashboard.
+            $amount = (float) $locked->amount;
 
-            AuditLog::record(null, 'payment.refunded', Payment::class, $locked->id);
+            $locked->update([
+                'status' => PaymentStatus::Refunded->value,
+                'refunded_at' => now(),
+                'refund_credited_at' => now(),
+            ]);
+
+            $requester->increment('wallet_balance', $amount);
+
+            AuditLog::record(null, 'payment.refunded', Payment::class, $locked->id, [
+                'refund_to' => 'wallet',
+                'requester_id' => $requester->id,
+                'amount' => $amount,
+            ]);
         });
     }
 }
