@@ -14,9 +14,9 @@ class Payment extends Model
         'task_id', 'requester_id', 'runner_id', 'amount', 'platform_fee',
         'runner_payout', 'status', 'midtrans_order_id', 'midtrans_transaction_id',
         'midtrans_raw_response', 'paid_at', 'released_at', 'refunded_at',
+        'refund_credited_at',
     ];
 
-    // Payload mentah Midtrans tidak boleh bocor ke klien.
     protected $hidden = ['midtrans_raw_response'];
 
     protected function casts(): array
@@ -29,6 +29,7 @@ class Payment extends Model
             'paid_at' => 'datetime',
             'released_at' => 'datetime',
             'refunded_at' => 'datetime',
+            'refund_credited_at' => 'datetime',
         ];
     }
 
