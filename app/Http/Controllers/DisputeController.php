@@ -144,6 +144,32 @@ class DisputeController extends Controller
         return $this->success($dispute->fresh(), 'Bukti berhasil ditambahkan.');
     }
 
+    public function respond(Request $request, Dispute $dispute)
+    {
+        $this->authorize('respond', $dispute);
+
+        $data = $request->validate([
+            'statement' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        $isUpdate = filled($dispute->counter_statement);
+
+        $dispute->update([
+            'counter_statement' => $data['statement'],
+            'counter_at' => now(),
+        ]);
+
+        AuditLog::record(
+            $request->user()->id,
+            $isUpdate ? 'dispute.response_updated' : 'dispute.responded',
+            Dispute::class,
+            $dispute->id,
+            ['task_id' => $dispute->task_id],
+        );
+
+        return $this->success($dispute->fresh(), 'Tanggapanmu berhasil disimpan.');
+    }
+
     public function resolve(Request $request, Dispute $dispute)
     {
         $this->authorize('resolve', $dispute);
