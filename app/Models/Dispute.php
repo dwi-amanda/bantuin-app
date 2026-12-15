@@ -13,7 +13,8 @@ class Dispute extends Model
     use HasFactory;
 
     protected $fillable = [
-        'task_id', 'raised_by', 'reason', 'evidence_paths', 'status', 'resolution',
+        'task_id', 'raised_by', 'reason', 'counter_statement', 'counter_at',
+        'evidence_paths', 'status', 'resolution',
         'split_runner_percent', 'resolution_notes', 'resolved_by', 'resolved_at',
     ];
 
@@ -23,6 +24,7 @@ class Dispute extends Model
     {
         return [
             'resolved_at' => 'datetime',
+            'counter_at' => 'datetime',
             'evidence_paths' => 'array',
             'split_runner_percent' => 'integer',
         ];
