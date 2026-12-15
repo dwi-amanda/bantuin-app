@@ -15,6 +15,9 @@ use RuntimeException;
 /**
  * Keputusan admin atas sengketa: dana + status tugas + catatan sengketa
  * diubah dalam SATU transaksi (gagal satu, gagal semua).
+ *
+ * Pengembalian dana ke pemberi tugas (refund penuh maupun bagian split)
+ * dikreditkan ke wallet internalnya, lalu bisa ditarik lewat fitur penarikan.
  */
 class DisputeResolutionService
 {
@@ -56,6 +59,7 @@ class DisputeResolutionService
 
             if ($resolution === 'refund_requester') {
                 if ($payment) {
+                    // Dikreditkan ke wallet pemberi tugas (lihat PaymentService).
                     $this->paymentService->refundToRequester($payment);
                 }
                 $task->update([
@@ -104,9 +108,9 @@ class DisputeResolutionService
     /**
      * Runner menerima $percent% dari dana, sisanya hak requester. Payment
      * ditandai "released" dengan runner_payout = bagian runner dan
-     * refunded_at terisi; selisih (amount - runner_payout) adalah bagian yang
-     * harus dikembalikan ke requester (manual lewat dashboard Midtrans,
-     * sama seperti refund biasa yang masih TODO di PaymentService).
+     * refunded_at + refund_credited_at terisi. Bagian runner masuk ke wallet
+     * runner, dan selisih (amount - runner_payout) langsung dikreditkan ke
+     * wallet requester.
      */
     private function splitPayment(Payment $payment, int $percent, User $admin): void
     {
@@ -125,6 +129,11 @@ class DisputeResolutionService
             throw new RuntimeException('Pelaksana tugas tidak ditemukan, dana tidak dapat dibagi.');
         }
 
+        $requester = $locked->requester;
+        if (! $requester) {
+            throw new RuntimeException('Pemilik tugas tidak ditemukan, dana tidak dapat dibagi.');
+        }
+
         $amount = (float) $locked->amount;
         $runnerShare = round($amount * $percent / 100, 2);
         $requesterRefund = round($amount - $runnerShare, 2);
@@ -134,15 +143,18 @@ class DisputeResolutionService
             'runner_payout' => $runnerShare,
             'released_at' => now(),
             'refunded_at' => now(),
+            'refund_credited_at' => now(),
         ]);
 
         $runner->increment('wallet_balance', $runnerShare);
+        $requester->increment('wallet_balance', $requesterRefund);
 
         AuditLog::record($admin->id, 'payment.split', Payment::class, $locked->id, [
             'runner_percent' => $percent,
             'runner_share' => $runnerShare,
+            'requester_id' => $requester->id,
             'requester_refund' => $requesterRefund,
-            'note' => 'Bagian requester perlu dikembalikan manual lewat dashboard Midtrans.',
+            'note' => 'Bagian requester dikreditkan ke wallet internalnya.',
         ]);
     }
 }
