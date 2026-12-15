@@ -106,8 +106,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/disputes/mine', [DisputeController::class, 'myDisputes']);
         Route::get('/disputes/{dispute}', [DisputeController::class, 'show']);
         Route::post('/disputes/{dispute}/evidence', [DisputeController::class, 'addEvidence']);
-        Route::post('/disputes/{dispute}/response', [DisputeController::class, 'respond'])
-            ->middleware('throttle:10,1');
 
         // ---- Riwayat transaksi (8.9) ----
         Route::get('/transactions', [TransactionController::class, 'index']);
