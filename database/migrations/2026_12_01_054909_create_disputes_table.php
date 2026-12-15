@@ -13,6 +13,8 @@ return new class extends Migration
             $table->foreignId('task_id')->constrained()->cascadeOnDelete();
             $table->foreignId('raised_by')->constrained('users')->cascadeOnDelete();
             $table->text('reason');
+            $table->text('counter_statement')->nullable();
+            $table->timestamp('counter_at')->nullable();
             $table->string('status')->default('open');
             $table->string('resolution')->nullable();
             $table->text('resolution_notes')->nullable();
